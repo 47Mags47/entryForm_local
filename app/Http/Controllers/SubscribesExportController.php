@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
+use App\Models\UserService;
 use Illuminate\Http\Request;
 use App\Models\Division;
 use Carbon\Carbon;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpSpreadsheet\Style\Border;
+use App\Models\Subscribe;
 
 class SubscribesExportController
 {
@@ -26,18 +29,19 @@ class SubscribesExportController
         $from = Carbon::parse($request->input('from', now()->startOfMonth()->toDateString()))->startOfDay();
         $to = Carbon::parse($request->input('to', now()->endOfMonth()->toDateString()))->endOfDay();
 
-        $query = $division->subscribes()
-            ->whereHasAccess()
+        $query = Subscribe::divisionSubscribes($division)
             ->whereBetween('start_at', [$from, $to])
             ->when(
                 $request->filled('worker_ids'),
-                fn ($query) => $query->whereIn('worker_id', $request->input('worker_ids'))
+                fn($query) => $query->whereIn('worker_id', $request->input('worker_ids'))
             )
             ->when(
                 $request->filled('service_ids'),
-                fn ($query) => $query->whereIn('service_id', $request->input('service_ids'))
+                fn($query) => $query->whereIn('service_id', $request->input('service_ids'))
             )
-            ->when($request->input('search'), function ($query, $search) {
+            ->when($request->filled('search'), function ($query) use ($request) {
+                $search = trim($request->input('search'));
+
                 $query->where(function ($query) use ($search) {
                     $query->where('first_name', 'like', "%{$search}%")
                         ->orWhere('last_name', 'like', "%{$search}%")

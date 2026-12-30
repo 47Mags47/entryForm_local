@@ -242,8 +242,10 @@ export default {
             <div class="note-popup">
                 <table>
                     <thead>
-                        <th> Заметка </th>
-                        <th> Сотрудник </th>
+                        <tr>
+                            <th> Заметка </th>
+                            <th> Сотрудник </th>
+                        </tr>
                     </thead>
 
                     <tbody>
